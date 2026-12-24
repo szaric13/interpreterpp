@@ -125,6 +125,8 @@ static void freeObject(Obj* object) {
       break;
     }
     case OBJ_CLOSURE: {
+      ObjClosure* closure = (ObjClosure*)object;
+      FREE_ARRAY(ObjUpvalue*, closure->upvalues, closure->upvalueCount);
       FREE(ObjClosure, object);
       break;
     }
@@ -156,8 +158,6 @@ static void freeObject(Obj* object) {
       break;
     }
     case OBJ_UPVALUE:
-      ObjClosure* closure = (ObjClosure*)object;
-      FREE_ARRAY(ObjUpvalue*, closure->upvalues, closure->upvalueCount);
       FREE(ObjUpvalue, object);
       break;
   }
@@ -209,8 +209,8 @@ void collectGarbage() {
   size_t before = vm.bytesAllocated;
   #endif
   markRoots();
-  tableRemoveWhite(&vm.strings);
   traceReferences();
+  tableRemoveWhite(&vm.strings);
   sweep();
   vm.nextGC = vm.bytesAllocated * GC_HEAP_GROW_FACTOR;
   #ifdef DEBUG_LOG_GC
